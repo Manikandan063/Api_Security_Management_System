@@ -16,11 +16,27 @@ const mockChartData = [
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [applications, setApplications] = useState([]);
+  const [selectedAppId, setSelectedAppId] = useState('');
+
+  useEffect(() => {
+    const fetchApps = async () => {
+      try {
+        const res = await api.get('/applications');
+        setApplications(res.data || []);
+      } catch (error) {
+        console.error("Failed to fetch applications");
+      }
+    };
+    fetchApps();
+  }, []);
 
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
-        const res = await api.get('/dashboard/summary');
+        setLoading(true);
+        const url = selectedAppId ? `/dashboard/summary?appId=${selectedAppId}` : '/dashboard/summary';
+        const res = await api.get(url);
         setData(res.data);
       } catch (error) {
         console.error("Failed to fetch dashboard data");
@@ -29,7 +45,7 @@ export default function Dashboard() {
       }
     };
     fetchDashboard();
-  }, []);
+  }, [selectedAppId]);
 
   if (loading) {
     return (
@@ -80,9 +96,24 @@ export default function Dashboard() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard Overview</h1>
-        <p className="text-sm text-slate-500 mt-1">Monitor your API traffic and security metrics.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-text-primary">Dashboard Overview</h1>
+          <p className="text-sm text-text-secondary mt-1">Monitor your API traffic and security metrics.</p>
+        </div>
+        
+        <div className="w-full sm:w-64">
+          <select 
+            value={selectedAppId} 
+            onChange={(e) => setSelectedAppId(e.target.value)}
+            className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-sm"
+          >
+            <option value="">All Websites</option>
+            {applications.map(app => (
+              <option key={app.id} value={app.id}>{app.name}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* KPI Grid */}
@@ -90,19 +121,19 @@ export default function Dashboard() {
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <div key={kpi.title} className="bg-white rounded-2xl p-6 shadow-soft border border-slate-100">
+            <div key={kpi.title} className="glass-card p-6">
               <div className="flex items-center justify-between">
-                <div className={`p-3 rounded-xl ${kpi.bgColor}`}>
-                  <Icon className={`w-6 h-6 ${kpi.color}`} />
+                <div className={`p-3 rounded-xl bg-card border border-border`}>
+                  <Icon className={`w-6 h-6 ${kpi.isPositive ? 'text-primary' : 'text-danger'}`} />
                 </div>
-                <div className={`flex items-center gap-1 text-sm font-medium ${kpi.isPositive ? 'text-emerald-600' : 'text-red-600'}`}>
+                <div className={`flex items-center gap-1 text-sm font-medium ${kpi.isPositive ? 'text-success' : 'text-danger'}`}>
                   {kpi.isPositive ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
                   {kpi.trend}
                 </div>
               </div>
               <div className="mt-4">
-                <h3 className="text-sm font-medium text-slate-500">{kpi.title}</h3>
-                <p className="text-3xl font-bold text-slate-900 mt-1">{kpi.value}</p>
+                <h3 className="text-sm font-medium text-text-secondary">{kpi.title}</h3>
+                <p className="text-3xl font-bold text-text-primary mt-1">{kpi.value}</p>
               </div>
             </div>
           );
@@ -110,27 +141,28 @@ export default function Dashboard() {
       </div>
 
       {/* Charts Section */}
-      <div className="bg-white rounded-2xl shadow-soft border border-slate-100 p-6">
+      <div className="glass-card p-6">
         <div className="mb-6">
-          <h3 className="text-lg font-bold text-slate-900">Request Traffic (24h)</h3>
-          <p className="text-sm text-slate-500">Total API requests processed across all applications.</p>
+          <h3 className="text-lg font-bold text-text-primary">Request Traffic (24h)</h3>
+          <p className="text-sm text-text-muted">Total API requests processed across all applications.</p>
         </div>
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data?.chartData || mockChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorRequests" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0066FF" stopOpacity={0.2}/>
-                  <stop offset="95%" stopColor="#0066FF" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.2}/>
+                  <stop offset="95%" stopColor="#4F46E5" stopOpacity={0}/>
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
               <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} dy={10} />
               <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} dx={-10} allowDecimals={false} />
               <Tooltip 
-                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                contentStyle={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', color: '#0F172A', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                itemStyle={{ color: '#4F46E5' }}
               />
-              <Area type="monotone" dataKey="requests" stroke="#0066FF" strokeWidth={3} fillOpacity={1} fill="url(#colorRequests)" />
+              <Area type="monotone" dataKey="requests" stroke="#4F46E5" strokeWidth={3} fillOpacity={1} fill="url(#colorRequests)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>

@@ -21,7 +21,9 @@ const sidebarLinks = [
 export default function DashboardLayout() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const userString = localStorage.getItem('user');
+  const user = userString && userString !== 'undefined' ? JSON.parse(userString) : {};
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -30,7 +32,7 @@ export default function DashboardLayout() {
   };
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden">
+    <div className="flex h-screen bg-background text-text-primary overflow-hidden">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div 
@@ -41,15 +43,20 @@ export default function DashboardLayout() {
 
       {/* Sidebar */}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-slate-200 transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0",
-        sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        "fixed inset-y-0 left-0 z-30 bg-sidebar border-r border-border transform transition-all duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0",
+        sidebarOpen ? "translate-x-0" : "-translate-x-full",
+        isCollapsed ? "w-[80px]" : "w-[280px]"
       )}>
-        <div className="flex items-center justify-between h-16 px-6 border-b border-slate-200">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-6 h-6 text-primary" />
-            <span className="text-xl font-bold text-slate-800">XTown ASD</span>
+        <div className="flex items-center justify-between h-16 px-6 border-b border-border">
+          <div 
+            className="flex items-center gap-2 cursor-pointer select-none"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            title="Toggle Sidebar"
+          >
+            <ShieldAlert className="w-6 h-6 text-primary shrink-0" />
+            {!isCollapsed && <span className="text-xl font-bold text-text-primary whitespace-nowrap overflow-hidden transition-all duration-300">XTown ASD</span>}
           </div>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-500 hover:text-slate-700">
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-text-muted hover:text-text-primary">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -63,26 +70,32 @@ export default function DashboardLayout() {
                   key={link.name}
                   to={link.path}
                   className={({ isActive }) => cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
+                    "flex items-center gap-3 py-3 rounded-lg text-sm font-medium transition-colors border-l-4",
                     isActive 
-                      ? "bg-primary text-white shadow-md shadow-primary/20" 
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-primary/10 border-primary text-primary" 
+                      : "border-transparent text-text-secondary hover:bg-hover hover:text-text-primary",
+                    isCollapsed ? "justify-center px-0" : "px-4"
                   )}
+                  title={isCollapsed ? link.name : undefined}
                 >
-                  <Icon className="w-5 h-5" />
-                  {link.name}
+                  <Icon className="w-5 h-5 shrink-0" />
+                  {!isCollapsed && <span className="whitespace-nowrap">{link.name}</span>}
                 </NavLink>
               );
             })}
           </nav>
 
-          <div className="p-4 border-t border-slate-200">
+          <div className="p-4 border-t border-border">
             <button 
               onClick={handleLogout}
-              className="flex items-center w-full gap-3 px-3 py-2.5 text-sm font-medium text-red-600 rounded-xl hover:bg-red-50 transition-colors"
+              title={isCollapsed ? "Logout" : undefined}
+              className={cn(
+                "flex items-center gap-3 py-3 text-sm font-medium text-danger rounded-lg hover:bg-danger/10 transition-colors",
+                isCollapsed ? "justify-center px-0 w-full" : "px-4 w-full"
+              )}
             >
-              <LogOut className="w-5 h-5" />
-              Logout
+              <LogOut className="w-5 h-5 shrink-0" />
+              {!isCollapsed && <span className="whitespace-nowrap">Logout</span>}
             </button>
           </div>
         </div>
@@ -91,10 +104,10 @@ export default function DashboardLayout() {
       {/* Main Content */}
       <div className="flex flex-col flex-1 min-w-0">
         {/* Top Navbar */}
-        <header className="flex items-center justify-between h-16 px-4 bg-white border-b border-slate-200 sm:px-6 lg:px-8">
+        <header className="flex items-center justify-between h-16 px-4 bg-navbar border-b border-border sm:px-6 lg:px-8">
           <button 
             onClick={() => setSidebarOpen(true)}
-            className="p-2 -ml-2 text-slate-500 rounded-lg hover:bg-slate-100 lg:hidden"
+            className="p-2 -ml-2 text-text-muted rounded-lg hover:bg-hover lg:hidden"
           >
             <Menu className="w-6 h-6" />
           </button>
@@ -103,34 +116,34 @@ export default function DashboardLayout() {
             <button 
               onClick={() => window.location.reload()}
               title="Refresh Data"
-              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              className="p-2 text-text-muted hover:text-text-primary hover:bg-hover rounded-lg transition-colors cursor-pointer"
             >
               <RefreshCw className="w-5 h-5" />
             </button>
             <button 
               onClick={() => navigate('/notifications')}
-              className="relative p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              className="relative p-2 text-text-muted hover:text-text-primary hover:bg-hover rounded-lg transition-colors cursor-pointer"
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-danger rounded-full border border-navbar"></span>
             </button>
             <div 
               onClick={() => navigate('/settings')}
-              className="flex items-center gap-3 pl-4 border-l border-slate-200 cursor-pointer hover:opacity-80 transition-opacity"
+              className="flex items-center gap-3 pl-4 border-l border-border cursor-pointer hover:opacity-80 transition-opacity"
             >
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm">
                 {user.name?.charAt(0) || 'A'}
               </div>
               <div className="hidden md:block text-left">
-                <p className="text-sm font-medium text-slate-700">{user.name || 'Admin'}</p>
-                <p className="text-xs text-slate-500 capitalize">{user.role || 'Super Admin'}</p>
+                <p className="text-sm font-medium text-text-primary">{user.name || 'Admin'}</p>
+                <p className="text-xs text-text-muted capitalize">{user.role || 'Super Admin'}</p>
               </div>
             </div>
           </div>
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto bg-slate-50">
+        <main className="flex-1 overflow-auto bg-background">
           <Outlet />
         </main>
       </div>

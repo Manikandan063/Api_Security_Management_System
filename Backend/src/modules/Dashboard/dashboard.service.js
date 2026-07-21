@@ -1,8 +1,12 @@
 const { Sequelize } = require('sequelize');
 const { Application, RequestLog, ApiKey, BlockedIP } = require('../../models');
 
-const getDashboardSummary = async (userId) => {
-  const applications = await Application.findAll({ where: { userId } });
+const getDashboardSummary = async (userId, filterAppId) => {
+  const whereClause = { userId };
+  if (filterAppId) {
+    whereClause.id = filterAppId;
+  }
+  const applications = await Application.findAll({ where: whereClause });
   const appIds = applications.map(app => app.id);
 
   if (appIds.length === 0) {
